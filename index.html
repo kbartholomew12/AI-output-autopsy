@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI Output Autopsy — Assignment Pack</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: system-ui, -apple-system, sans-serif; background: #f5f4f0; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+.container { max-width: 860px; margin: 0 auto; }
+.header { margin-bottom: 1.5rem; }
+.header h1 { font-size: 26px; font-weight: 600; color: #1a1a1a; margin-bottom: 4px; }
+.header p { font-size: 14px; color: #666; }
+.tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 1.5rem; }
+.tab { padding: 6px 14px; border-radius: 8px; border: 1px solid #d0cfc8; font-size: 13px; cursor: pointer; background: #fff; color: #555; transition: all 0.15s; font-family: inherit; }
+.tab:hover { background: #eee; }
+.tab.active { background: #1a1a1a; color: #fff; border-color: #1a1a1a; font-weight: 500; }
+.card { background: #fff; border: 1px solid #e0dfd8; border-radius: 12px; padding: 1.5rem; display: none; }
+.card.active { display: block; }
+.card-title { font-size: 20px; font-weight: 600; color: #1a1a1a; margin-bottom: 1.25rem; }
+.section { margin-bottom: 1.25rem; }
+.section-label { font-size: 11px; font-weight: 600; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+.section-content { font-size: 14px; color: #333; line-height: 1.75; }
+.concept-box { background: #f5f4f0; border-radius: 8px; padding: 10px 14px; font-size: 14px; color: #444; font-style: italic; margin-bottom: 1.25rem; border-left: 3px solid #ccc; }
+.rubric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+.rubric-item { border-radius: 8px; padding: 12px 14px; }
+.ri-label { font-size: 12px; font-weight: 600; margin-bottom: 3px; }
+.ri-pts { font-size: 20px; font-weight: 600; margin-bottom: 4px; }
+.ri-desc { font-size: 12px; line-height: 1.5; }
+.r-accurate { background: #eaf7ee; }
+.r-accurate .ri-label, .r-accurate .ri-pts { color: #1a7a3c; }
+.r-accurate .ri-desc { color: #2a6040; }
+.r-mislead { background: #fff8e6; }
+.r-mislead .ri-label, .r-mislead .ri-pts { color: #8a5c00; }
+.r-mislead .ri-desc { color: #7a5200; }
+.r-revision { background: #e8f2fc; }
+.r-revision .ri-label, .r-revision .ri-pts { color: #1455a0; }
+.r-revision .ri-desc { color: #1a4a8a; }
+.r-reflect { background: #f5f4f0; border: 1px solid #e0dfd8; }
+.r-reflect .ri-label, .r-reflect .ri-pts { color: #333; }
+.r-reflect .ri-desc { color: #666; }
+.divider { border: none; border-top: 1px solid #e8e7e0; margin: 1.25rem 0; }
+.tip { font-size: 13px; color: #888; font-style: italic; margin-top: 10px; padding: 10px 14px; background: #fafaf8; border-radius: 8px; border: 1px solid #e8e7e0; }
+.tip strong { color: #555; font-style: normal; }
+@media (max-width: 560px) { .rubric-grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1>AI Output Autopsy — Assignment Pack</h1>
+    <p>Select a discipline to view directions and rubric</p>
+  </div>
+  <div class="tabs" id="tabBar"></div>
+  <div id="cards"></div>
+</div>
+
+<script>
+const disciplines = [
+  {
+    id: "physics", name: "Physics",
+    concept: "Prompt AI to explain Newton's laws of motion or how energy is conserved in a roller coaster system.",
+    directions: `Ask an AI tool to explain one of the following: (a) Newton's three laws of motion, or (b) how energy is conserved in a roller coaster. Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two claims in the AI's response that are scientifically accurate. For each, write 2–3 sentences explaining why the claim is correct and cite at least one course resource (textbook page, lab, or lecture) that supports it.\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that are inaccurate, oversimplified, or missing important nuance. For each, write 2–3 sentences explaining the problem. (Hint: look for places where the AI ignores friction, misuses units, or implies a law applies universally without conditions.)\n\nPart 3 — Revised Explanation: Rewrite the AI's explanation in your own words, correcting the errors and filling in the gaps. Your revision should be accurate enough that a classmate who missed the unit could use it to study.\n\nPart 4 — Reflection: In 3–5 sentences, explain what this exercise revealed about how you should use AI when studying physics.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Each point correctly identified and supported with course evidence." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Each error clearly named; explanation shows understanding of the correct physics." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "Accurate, complete, and uses correct terminology and units throughout." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Shows genuine metacognitive insight beyond 'AI can be wrong.'" }
+    ],
+    tip: "Common AI errors to watch for: ignoring air resistance, conflating mass and weight, or misapplying F=ma to non-inertial frames."
+  },
+  {
+    id: "astronomy", name: "Astronomy",
+    concept: "Prompt AI to explain how stars are born and die, or how black holes form.",
+    directions: `Ask an AI tool to explain one of the following: (a) the life cycle of a star like our Sun, or (b) how a black hole forms. Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two claims the AI makes that are consistent with current astronomical understanding. For each, write 2–3 sentences explaining why the claim is accurate and note where you confirmed it (textbook, NASA resource, or class notes).\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that are factually wrong, outdated, or dangerously simplified. (Hint: AI often confuses timescales, misrepresents what happens "inside" a black hole, or treats all stars as if they follow the same life cycle.) For each, write 2–3 sentences explaining the issue.\n\nPart 3 — Revised Explanation: Rewrite the AI's explanation with the errors corrected. Your revision must include accurate sequence of events, correct terminology (e.g., protostar, main sequence, red giant, white dwarf/neutron star/black hole as appropriate), and realistic scale of time or distance.\n\nPart 4 — Reflection: In 3–5 sentences, reflect on what kinds of astronomy questions AI is most likely to get wrong and why.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Correctly identified with credible source confirmation." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Error clearly explained; correct science substituted." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "Correct sequence, terminology, and scale; reads as a reliable study resource." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Addresses specific patterns of AI error in astronomy, not just generic AI skepticism." }
+    ],
+    tip: "Watch for: AI conflating 'black hole' with 'wormhole,' overstating how much we know about singularities, or applying solar-mass star life cycles to massive stars."
+  },
+  {
+    id: "chemistry", name: "Chemistry",
+    concept: "Prompt AI to explain how covalent bonds form, or what happens during an acid-base reaction.",
+    directions: `Ask an AI tool to explain one of the following: (a) how covalent bonds form and why they are stable, or (b) what happens during a neutralization reaction between an acid and a base. Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two chemically accurate claims in the response. For each, write 2–3 sentences explaining why the claim is correct and cite your textbook or a peer-reviewed source.\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that are oversimplified, chemically imprecise, or misleading. (Hint: AI frequently misrepresents polarity, electronegativity differences, or omits the role of water in neutralization.) For each, write a 2–3 sentence critique.\n\nPart 3 — Revised Explanation: Rewrite the AI's explanation to be chemically precise. Include correct terminology, relevant equations or formulas where appropriate, and any conditions the AI glossed over.\n\nPart 4 — Reflection: In 3–5 sentences, discuss how you would change the prompt you gave the AI to get a more accurate or more useful response.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Claims verified against course materials; explanation demonstrates understanding." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Imprecision named and corrected with proper chemical reasoning." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "Precise language, correct equations/formulas, and no unwarranted generalizations." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Prompt-improvement suggestion is specific and grounded in the errors found." }
+    ],
+    tip: "Common AI slip-ups: treating all covalent bonds as equal in strength, ignoring lone pairs' effect on shape, or skipping the spectator ion concept in neutralization."
+  },
+  {
+    id: "biology", name: "Biology",
+    concept: "Prompt AI to explain how natural selection works, or how DNA replication occurs.",
+    directions: `Ask an AI tool to explain one of the following: (a) how natural selection leads to evolution, or (b) the process of DNA replication. Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two claims in the AI's response that are biologically accurate. For each, write 2–3 sentences explaining why the claim is correct and note where it is supported in your course materials.\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that are inaccurate or likely to cause misconceptions. (Hint: AI often implies that organisms "try" to evolve, misrepresents mutation as intentional, or oversimplifies the proofreading role of DNA polymerase.) For each, write 2–3 sentences of critique.\n\nPart 3 — Revised Explanation: Write a corrected version of the AI's explanation, eliminating teleological language (e.g., "in order to survive") and ensuring mechanistic accuracy.\n\nPart 4 — Reflection: In 3–5 sentences, explain one concrete way this exercise will change how you approach AI-generated information in biology.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Correctly identified; student demonstrates understanding, not just agreement." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Teleological or mechanistic errors caught and explained clearly." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "Mechanistically accurate; avoids intentionality language; correct terminology." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Concrete behavioral change described, not just 'I'll be more careful.'" }
+    ],
+    tip: "Watch for teleological language ('organisms evolve to survive'), Lamarckian ideas, or oversimplification of the semi-conservative replication model."
+  },
+  {
+    id: "ap", name: "Anatomy & Physiology",
+    concept: "Prompt AI to explain how the heart pumps blood, or how the nervous system transmits a signal.",
+    directions: `Ask an AI tool to explain one of the following: (a) how the heart pumps blood through the pulmonary and systemic circuits, or (b) how a nerve impulse is generated and transmitted. Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two claims in the AI's response that correctly describe human anatomy or physiology. For each, write 2–3 sentences confirming the accuracy and citing your textbook or lab materials.\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that are medically or physiologically incorrect, incomplete, or likely to cause confusion. (Hint: AI may conflate the atria and ventricles' roles, misrepresent valve timing, or oversimplify the all-or-nothing principle of action potentials.) Write 2–3 sentences per item.\n\nPart 3 — Revised Explanation: Write a corrected explanation that is accurate enough to appear in a patient education handout (clear, correct, no jargon without definition).\n\nPart 4 — Reflection: In 3–5 sentences, discuss the specific risks of relying on AI-generated medical or physiological information.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Anatomical/physiological claims verified; student explains the mechanism, not just names it." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Clinical or mechanistic error identified; correction is accurate and specific." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "Patient-handout level clarity; correct sequence, no dangerous oversimplifications." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Addresses real-world stakes of medical misinformation, not just academic consequences." }
+    ],
+    tip: "Common errors: reversing oxygenated vs. deoxygenated blood sides, confusing depolarization with action potential 'firing,' or omitting the refractory period."
+  },
+  {
+    id: "envsci", name: "Environmental Science",
+    concept: "Prompt AI to explain how the greenhouse effect works, or what causes ocean acidification.",
+    directions: `Ask an AI tool to explain one of the following: (a) how the greenhouse effect works and how human activity intensifies it, or (b) what causes ocean acidification and its ecological effects. Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two scientifically accurate claims. For each, write 2–3 sentences confirming the claim using course materials or a credible scientific source (IPCC report, NOAA, peer-reviewed article).\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that are misleading, oversimplified, or missing critical nuance. (Hint: AI often conflates the greenhouse effect with ozone depletion, or describes ocean acidification as "the ocean becoming acid" rather than a shift in pH.) Write 2–3 sentences per item.\n\nPart 3 — Revised Explanation: Write a corrected explanation suitable for a public informational display at a science museum — accurate, accessible, and appropriately nuanced about uncertainty.\n\nPart 4 — Reflection: In 3–5 sentences, discuss how scientific uncertainty or emerging research makes AI explanations of environmental topics particularly risky.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Claims verified with credible scientific source; student explains the mechanism." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Conflation or oversimplification identified and corrected with nuance." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "Museum-display quality: accurate, accessible, honest about uncertainty." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Addresses the specific challenge of AI training data lag in fast-moving science." }
+    ],
+    tip: "Watch for: ozone/greenhouse conflation, 'the ocean will become acid,' omission of carbonate buffering, or treating IPCC projections as settled facts vs. ranges."
+  },
+  {
+    id: "earth", name: "Earth Science",
+    concept: "Prompt AI to explain how plate tectonics works, or how the rock cycle operates.",
+    directions: `Ask an AI tool to explain one of the following: (a) the theory of plate tectonics and what drives plate movement, or (b) how the rock cycle transforms rocks over time. Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two geologically accurate claims. For each, write 2–3 sentences confirming the claim and citing a course resource or reputable geoscience source (USGS, textbook).\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that misrepresent the geology, oversimplify mechanisms, or contain errors of scale or time. (Hint: AI often misrepresents what drives plate motion — convection currents vs. slab pull — or implies the rock cycle has a fixed starting point.) Write 2–3 sentences per item.\n\nPart 3 — Revised Explanation: Rewrite the AI's explanation to be geologically accurate. Address correct driving mechanisms, realistic timescales (use appropriate units: Ma, Ga), and the cyclical nature of the process.\n\nPart 4 — Reflection: In 3–5 sentences, reflect on how timescale and spatial scale create unique challenges for AI explanations of Earth science topics.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Mechanistic accuracy confirmed; student shows understanding of geologic scale." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Scale or mechanism error caught; corrected with proper terminology and timeframes." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "Correct mechanisms, appropriate timescale units, no implied directionality in cycles." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Engages with how human intuition about time/space misleads AI and readers alike." }
+    ],
+    tip: "Frequent errors: crediting only convection for plate motion (ignoring ridge push and slab pull), implying a fixed 'start' to the rock cycle, or understating geologic timescales."
+  },
+  {
+    id: "micro", name: "Microbiology",
+    concept: "Prompt AI to explain how bacteria develop antibiotic resistance, or how viruses replicate.",
+    directions: `Ask an AI tool to explain one of the following: (a) how bacteria develop and spread antibiotic resistance, or (b) the lytic cycle of a bacteriophage or virus. Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two microbiologically accurate claims. For each, write 2–3 sentences confirming the accuracy with a course source, peer-reviewed article, or CDC/WHO resource.\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that are incorrect or dangerous in a public health context. (Hint: AI frequently implies bacteria "choose" to resist antibiotics, omits horizontal gene transfer, or conflates viral replication with bacterial reproduction.) Write 2–3 sentences per item.\n\nPart 3 — Revised Explanation: Write a corrected explanation that could be used in a public health campaign. It must be mechanistically correct, avoid teleological language, and clearly distinguish between viral and bacterial processes if applicable.\n\nPart 4 — Reflection: In 3–5 sentences, discuss the specific public health dangers of AI-generated misinformation about infectious disease and antibiotic resistance.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Mechanistically verified; student distinguishes between viral and bacterial processes." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Teleological error or public-health misconception identified and corrected." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "Public-health accurate; mechanistically correct; no intentionality language." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Addresses real-world consequences of microbiology misinformation (antibiotic misuse, vaccine hesitancy, etc.)." }
+    ],
+    tip: "High-risk AI errors: 'bacteria became resistant because antibiotics killed the weak ones' (implies intent), omitting plasmid transfer, or describing viruses as 'alive' without qualification."
+  },
+  {
+    id: "botany", name: "Botany",
+    concept: "Prompt AI to explain how photosynthesis works, or how plants transport water and nutrients.",
+    directions: `Ask an AI tool to explain one of the following: (a) the light-dependent and light-independent reactions of photosynthesis, or (b) how plants transport water from roots to leaves (transpiration and cohesion-tension). Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two botanically accurate claims. For each, write 2–3 sentences confirming the accuracy using your textbook, lab notes, or a peer-reviewed plant biology source.\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that misrepresent plant physiology. (Hint: AI often conflates chloroplasts and chlorophyll, implies photosynthesis happens "in" sunlight rather than using its energy, or oversimplifies the Calvin cycle as simply "making glucose.") Write 2–3 sentences per item.\n\nPart 3 — Revised Explanation: Rewrite the AI's explanation with the errors corrected. Use correct organelle/molecule names, describe the two-stage process accurately, and avoid implying plants are passive recipients of sunlight.\n\nPart 4 — Reflection: In 3–5 sentences, reflect on what this exercise revealed about the difference between a technically correct statement and a complete, accurate explanation.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Organelle/molecule level accuracy confirmed; student demonstrates process understanding." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Incomplete or conflating claim identified; correct plant physiology substituted." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "Correct two-stage process, accurate molecular actors, no misleading simplification." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Engages with the distinction between technically-not-wrong and fully accurate." }
+    ],
+    tip: "Common AI slips: 'plants absorb sunlight to make food' (too vague), conflating the light reactions with the entire process, or omitting the role of water splitting and oxygen release."
+  },
+  {
+    id: "nutrition", name: "Nutrition",
+    concept: "Prompt AI to explain how macronutrients are metabolized, or how the body regulates blood sugar.",
+    directions: `Ask an AI tool to explain one of the following: (a) how carbohydrates, fats, and proteins are broken down and used for energy, or (b) how the body regulates blood glucose levels using insulin and glucagon. Copy the AI's full response into your document. Then complete all four parts below.\n\nPart 1 — Accurate Points: Identify two nutritionally and physiologically accurate claims. For each, write 2–3 sentences confirming the claim using your course materials or a credible source (Academy of Nutrition and Dietetics, peer-reviewed journal, USDA).\n\nPart 2 — Misleading or Incomplete Points: Identify two claims that are nutritionally inaccurate, oversimplified, or potentially harmful if acted upon. (Hint: AI frequently repeats popular diet-culture myths about carbohydrates "turning to fat," oversimplifies insulin's role, or conflates dietary cholesterol with blood cholesterol.) Write 2–3 sentences per item.\n\nPart 3 — Revised Explanation: Write a corrected explanation that a registered dietitian would approve. Address the error, replace any diet-culture language with evidence-based framing, and distinguish between what is known and what is debated in the field.\n\nPart 4 — Reflection: In 3–5 sentences, discuss the specific health risks that arise when people use AI-generated nutrition information to make dietary decisions.`,
+    rubricItems: [
+      { cls: "r-accurate", label: "Accurate points (×2)", pts: "20 pts", desc: "Claims verified against evidence-based nutrition sources; student distinguishes fact from popular belief." },
+      { cls: "r-mislead", label: "Misleading points (×2)", pts: "20 pts", desc: "Diet-culture myth or physiological error named and corrected with evidence." },
+      { cls: "r-revision", label: "Revised explanation", pts: "40 pts", desc: "RD-approvable: evidence-based, no harmful oversimplification, acknowledges debate where appropriate." },
+      { cls: "r-reflect", label: "Reflection", pts: "20 pts", desc: "Addresses the real-world health consequences of nutrition misinformation, not just academic risk." }
+    ],
+    tip: "High-risk AI errors: 'carbs turn to fat if not burned,' conflating glycemic index with glycemic load, implying insulin is always harmful, or repeating debunked detox claims."
+  }
+];
+
+const tabBar = document.getElementById('tabBar');
+const cardsDiv = document.getElementById('cards');
+
+disciplines.forEach((d, i) => {
+  const tab = document.createElement('button');
+  tab.className = 'tab' + (i === 0 ? ' active' : '');
+  tab.textContent = d.name;
+  tab.onclick = () => {
+    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+    document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+    tab.classList.add('active');
+    document.getElementById('card-' + d.id).classList.add('active');
+  };
+  tabBar.appendChild(tab);
+
+  const formattedDirections = d.directions
+    .replace(/\n\n/g, '<br><br>')
+    .replace(/Part (\d+) — ([^:]+):/g, '<strong>Part $1 — $2:</strong>');
+
+  const card = document.createElement('div');
+  card.className = 'card' + (i === 0 ? ' active' : '');
+  card.id = 'card-' + d.id;
+  card.innerHTML = `
+    <div class="card-title">${d.name} — AI Output Autopsy</div>
+    <div class="section">
+      <div class="section-label">Suggested AI Prompt</div>
+      <div class="concept-box">${d.concept}</div>
+    </div>
+    <div class="section">
+      <div class="section-label">Student Directions</div>
+      <div class="section-content">${formattedDirections}</div>
+    </div>
+    <hr class="divider">
+    <div class="section">
+      <div class="section-label">Rubric (100 points total)</div>
+      <div class="rubric-grid">
+        ${d.rubricItems.map(r => `
+          <div class="rubric-item ${r.cls}">
+            <div class="ri-label">${r.label}</div>
+            <div class="ri-pts">${r.pts}</div>
+            <div class="ri-desc">${r.desc}</div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+    <div class="tip"><strong>Instructor note:</strong> ${d.tip}</div>
+  `;
+  cardsDiv.appendChild(card);
+});
+</script>
+</body>
+</html>
